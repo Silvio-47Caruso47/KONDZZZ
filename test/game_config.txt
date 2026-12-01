@@ -1,0 +1,20 @@
+\ Конфигурация уровней для игры
+\ Жизни игрока
+const HP = 0x64;
+
+\ Скорость бега (пикселей в секунду)
+const SPEED = 0xC8;
+
+\ Уровень
+struct {
+    levelname = 'Forest',
+    player = struct {
+        health = HP,
+        speed = SPEED,
+        canfly = 0x0
+    },
+    enemies = struct {
+        count = #[SPEED + 0x14],
+        boss = 'Dragon'
+    }
+}
