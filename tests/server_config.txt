@@ -1,0 +1,16 @@
+\ Конфигурация веб-сервера
+const MAXCONN = 0x400;
+const TIMEOUT = 0x1E;
+
+struct {
+    server = struct {
+        host = '127.0.0.1',
+        port = 0x1F90,
+        maxconnections = MAXCONN,
+        timeoutsec = TIMEOUT
+    },
+    logging = struct {
+        level = 'INFO',
+        file = 'server.log'
+    }
+}
