@@ -108,9 +108,7 @@ def parse_value(reader, constants):
         return val
     if typ == "NAME":
         reader.next()
-        if val not in constants:
-            raise SyntaxError(f"Неизвестная константа '{val}'")
-        return constants[val]
+        raise SyntaxError(f"Константа '{val}' должна быть в #[...]")
     if typ == "EXPR_START":
         reader.next()
         res = parse_expr(reader, constants)
@@ -242,4 +240,4 @@ def main():
         sys.exit(1)
 
 if __name__ == "__main__":
-    main()
+    main()				
