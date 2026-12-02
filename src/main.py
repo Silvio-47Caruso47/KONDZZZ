@@ -35,6 +35,12 @@ def read_string(text, i):
         raise SyntaxError("Ошибка: незакрытая строка")
     return text[i + 1:j], j + 1
 
+def skip_comment(text, i):
+    n = len(text)
+    while i < n and text[i] != "\n":
+        i += 1
+    return i
+
 def tokenize(text):
     tokens = []
     i = 0
@@ -44,8 +50,7 @@ def tokenize(text):
         if ch in " \t\r\n":
             i += 1
         elif ch == "\\":
-            while i < n and text[i] != "\n":
-                i += 1
+            i = skip_comment(text, i)
         elif ch == "0" and i + 1 < n and text[i + 1] in "xX":
             val, i = read_hex(text, i)
             tokens.append(("NUMBER", val))
@@ -70,12 +75,15 @@ class TokenReader:
     def __init__(self, tokens):
         self.tokens = tokens
         self.pos = 0
+
     def peek(self):
         return self.tokens[self.pos]
+
     def next(self):
         tok = self.tokens[self.pos]
         self.pos += 1
         return tok
+
     def expect(self, expected_type):
         tok = self.peek()
         if tok[0] != expected_type:
@@ -136,6 +144,21 @@ def parse_struct(reader, constants):
     reader.expect("}")
     return result
 
+def parse_func(reader, constants, val):
+    reader.expect("(")
+    a = parse_expr(reader, constants)
+    if val == "ord":
+        reader.expect(")")
+        if not isinstance(a, str) or len(a) != 1:
+            raise SyntaxError("ord() ожидает 1 символ")
+        return ord(a)
+    reader.expect(",")
+    b = parse_expr(reader, constants)
+    reader.expect(")")
+    if not (isinstance(a, int) and isinstance(b, int)):
+        raise SyntaxError("max() ожидает числа")
+    return max(a, b)
+
 def parse_term(reader, constants):
     tok = reader.peek()
     typ = tok[0]
@@ -145,22 +168,8 @@ def parse_term(reader, constants):
         return val
     if typ == "NAME":
         reader.next()
-        if val == "ord":
-            reader.expect("(")
-            arg = parse_expr(reader, constants)
-            reader.expect(")")
-            if not isinstance(arg, str) or len(arg) != 1:
-                raise SyntaxError("ord() ожидает 1 символ")
-            return ord(arg)
-        if val == "max":
-            reader.expect("(")
-            a = parse_expr(reader, constants)
-            reader.expect(",")
-            b = parse_expr(reader, constants)
-            reader.expect(")")
-            if not (isinstance(a, int) and isinstance(b, int)):
-                raise SyntaxError("max() ожидает числа")
-            return max(a, b)
+        if val in ("ord", "max"):
+            return parse_func(reader, constants, val)
         if val not in constants:
             raise SyntaxError(f"Неизвестная константа '{val}'")
         return constants[val]
