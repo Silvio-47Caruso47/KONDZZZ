@@ -41,6 +41,14 @@ def skip_comment(text, i):
         i += 1
     return i
 
+def read_symbol(text, i):
+    ch = text[i]
+    if ch in "{}[]=,;+()":
+        return (ch, ch), i + 1
+    if ch == "#" and i + 1 < len(text) and text[i + 1] == "[":
+        return ("EXPR_START", "#["), i + 2
+    raise SyntaxError(f"Непонятный символ '{ch}'")
+
 def tokenize(text):
     tokens = []
     i = 0
@@ -57,17 +65,12 @@ def tokenize(text):
         elif ch == "'":
             val, i = read_string(text, i)
             tokens.append(("STRING", val))
-        elif ch == "#" and i + 1 < n and text[i + 1] == "[":
-            tokens.append(("EXPR_START", "#["))
-            i += 2
         elif ch.isalpha() and ch.isascii():
             tok, i = read_word(text, i)
             tokens.append(tok)
-        elif ch in "{}[]=,;+()":
-            tokens.append((ch, ch))
-            i += 1
         else:
-            raise SyntaxError(f"Непонятный символ '{ch}'")
+            tok, i = read_symbol(text, i)
+            tokens.append(tok)
     tokens.append(("EOF", None))
     return tokens
 
@@ -89,7 +92,8 @@ class TokenReader:
         if tok[0] != expected_type:
             raise SyntaxError(
                 f"Ожидался '{expected_type}', "
-                f"а встретился '{tok[0]}'")
+                f"а встретился '{tok[0]}'"
+            )
         return self.next()
 
 def parse_value(reader, constants):
